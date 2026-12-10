@@ -90,15 +90,16 @@ The general block syntax is `::: type-or-classes [args] attributes`.
 
 - You can use `/` to divide css properties from node attributes such as `::: note.info border="1px solid red" / id="mynote" dir="ltr"`. 
   Node attributes come after `/` and can include non-value attributes such as `open`, `disabled` etc. 'data-' prefixed attributes can appear anywhere.
-- You can create inline blocks by adding `..` in header (only takes effect if body is empty), such as `::: block-red .. text` will create a block with red background and text inside.
-- Both `..` and `/` can be escaped in header by backslash to interpret them as literal characters instead of block body and attributes splitters respectively. 
+- You can create inline blocks by adding `>` in header (only takes effect if body is empty), such as `::: block-red > text` will create a block with red background and text inside.
+- No content after `>` in header is considered as empty block and void html tags such as `img` are self-closed automatically. For general void tags such as svg elements, use proper html syntax instead.
+- Both `>` and `/` can be escaped in header by backslash to interpret them as literal characters instead of block body and attributes splitters respectively. 
 - You can optionally continue block header on next multiple adjacent lines with `:` at start of each line. This multiline header is not available in \`\`\` blocks.
 - Theme colors such as `fg1=red bg2=black` upto 3, can be assigned for each block to tweak look and feel of content.
 - Blocks can be escaped by having a space before `:::` at start of line, such as ` ::: block-red` will not be parsed as block.
 - An HTML element name (`section`, `ul`, `h2`, `figure`, ...) is emitted as that element. Other names are CSS classes on a `div`. `pre`/`raw` stay unparsed; `note`, `columns`, `code`, and `table` keep their own handling.
 - You can use `::: block` nested inside \`\`\` block at same indentation level but otherwise must be correctly indented.
 - Bullet points are hard to stylize, so use `::: ul/ol` blocks to create lists with custom styles and in side have `::: li` blocks for each item.
-  e.g. a per item marker can be added using `::: li list-style="'👉'" .. item text` besides all other CSS styles, or a `data-marker` attribute directly.
+  e.g. a per item marker can be added using `::: li list-style="'👉'" > item text` besides all other CSS styles, or a `data-marker` attribute directly.
 
 ::: table 1 4 caption-side=top bg3=#8988
     This table, itself created with a `::: table` block, lists common block types and their usage.
@@ -108,7 +109,7 @@ The general block syntax is `::: type-or-classes [args] attributes`.
     |:----------------- |:----------------------------------------------------------------------------------------------------------- |
     | `::: raw/pre`     | Raw text or preformatted text, no markdown parsing. Use `raw` or `pre` as first word in block. |
     | `::: code [focused lines]`  | Code block with syntax highlighting, parameters are passed to highlight function. Use `code.inline` and `code.collapsed` for specific view. |
-    | `::: tag or classes` | An HTML element name is that element (`section`, `ul`, `h2`, `center`, `custom-element`, ...). Any name starting with . is a CSS class on a `div`. |
+    | `::: tag` | An HTML element name is that element (`section`, `ul`, `h2`, `center`, `custom-element`, ...). Any name starting with . is a CSS class on a `div`. |
     | `::: columns [widths]` | Create columns with relative widths, e.g. `columns 4 6` for 40% and 60% width. This is display mode (no incremental frames). The columns separator is `--`. |
     | `::: columns.paused [widths]` | Create columns with paused incremental reveal. Use `++` inside columns to split row steps; use `++` before the block to isolate previous content from the first reveal step. The columns separator is `--`. |
     | `::: columns.inline [widths]` | Create inline columns with relative widths, e.g. `columns.inline 4 6` for 40% and 60% width. This block does not support incremental reveal and `--` separator is optional (but superceded if used) because distinct text blocks are automatically considered columns. |
@@ -119,7 +120,7 @@ The general block syntax is `::: type-or-classes [args] attributes`.
     | `::: display css_classes` | Create a block with specific CSS classes forcing display mode, it can break dom flow, but usefull to embed widget variables under blocks. |
 
 ::: details
-    ::: summary .. Important Notes on `md-` and `code` blocks
+    ::: summary > Important Notes on `md-` and `code` blocks
     - Variable created with `md-var_name` can be used anywhere in markdown using variable syntax `\%{{md-var_name}}` to display source code.
     - `md-[position or variable]` accepts same parameters as `code` block for syntax highlighting and only accessible within current markdown parsing context.
     - Both `code` and `md-var` blocks support attribute access such as `::: code.[collapsed, inline, raw, ... ]` to show selected view, but having these attributes on `md-var` later in variable usage is more flexible.
@@ -129,9 +130,9 @@ The general block syntax is `::: type-or-classes [args] attributes`.
 **Layouts**{{.text-big}}
 
 Inline Columns
-: Inline columns can be added by using `::: columns.inline` directive and can have one-liner content on their own line after `..` separator.
-Note that if `:::` block is inside inline functions, `..` must be escaped for correct parsing and it will be available back to block body before block's own parsing time.
-One-liner content (after `..` or single line in body) can be separated by `|` character to create multiple columns, e.g. `::: columns.inline 1 1 1 .. Column A | Column B | Column C`.
+: Inline columns can be added by using `::: columns.inline` directive and can have one-liner content on their own line after `>` separator.
+Note that if `:::` block is inside inline functions, `>` must be escaped for correct parsing and it will be available back to block body before block's own parsing time.
+One-liner content (after `>` or single line in body) can be separated by `|` character to create multiple columns, e.g. `::: columns.inline 1 1 1 > Column A | Column B | Column C`.
 
 Block Columns
 : You can create block columns using `::: columns` syntax. They also support `..` on their own line but it is discouraged because they are blocks and should look like blocks.
@@ -150,16 +151,16 @@ Use `++` before `::: columns.paused` to separate previous content from first col
           blocks like this one or use `--` separator to create explicit columns.
         - CSS classes and attributes can be used to style columns besides relative widths.
         - Single line content with '|' inline separator is supported for short content, even single line in columns body, e.g.
-        ::: columns.inline 1 1 1 .. Column A | Column B | Column C
+        ::: columns.inline 1 1 1 > Column A | Column B | Column C
     
-    ::: block-blue border="1px solid red" .. [alert! inline [color! block text /] /]
+    ::: block-blue border="1px solid red" > [alert! inline [color! block text /] /]
     
     ::: ul block-yellow border="2px solid orange" list-style=disc
         ::: li list-style="'👉'" 
             Top level `columns` is necessary to create columns or use simple block with `display=flex`.
             and `--` separator is used between columns.
         <li data-marker=ℹ️> Indentation is important, so use tabs or spaces consistently.</li>
-        ::: li .. This follows disc marker from parent `ul` block.
+        ::: li > This follows disc marker from parent `ul` block.
 ```
 
 --
@@ -188,7 +189,7 @@ Code Blocks
 
 ```md-src
 ::: details
-    ::: summary .. Click to see important notes on code blocks 
+    ::: summary > Click to see important notes on code blocks 
     - In ` ::: code ` block, you need to set parameters that are passed to `code` function, such as `language`, `name`, `lineno`, `css_class`, etc.
     - The \`\`\` code block does act like `::: code ` block and supports same parameters.
     - You can focus on specific lines in code blocks using line numbers (1-based) such as `::: code 2 4 5` to focus on lines 2, 4 and 5 visually. 
@@ -379,10 +380,10 @@ Define `@keyframes` in Slides.css(...) or in a notebook cell.
 **🌟 Power Mode: `anim-group`** (Staggered Animations)
 ```md-after
 ::: ul anim-group anim-slide-left anim-zoom
-    ::: li .. Item 1 (0ms delay)
-    ::: li .. Item 2 (~84ms delay)
-    ::: li .. Item 3 (~188ms delay)
-    ::: li .. Item 4 (~295ms delay)
+    ::: li > Item 1 (0ms delay)
+    ::: li > Item 2 (~84ms delay)
+    ::: li > Item 3 (~188ms delay)
+    ::: li > Item 4 (~295ms delay)
     // Delays follow smooth sine curve: 100ms per 10 items
 ```
 
@@ -391,9 +392,9 @@ Define `@keyframes` in Slides.css(...) or in a notebook cell.
 **Per Item Origins** (Dynamic Effects)
 ```md-after
 ::: ul anim-group anim-iris anim-rotate
-    ::: li --origin="33% 50%" .. Each item opens from different origin
-    ::: li --origin="50% 50%" .. With rotation
-    ::: li --origin="67% 50%" .. Staggered naturally
+    ::: li --origin="33% 50%" > Each item opens from different origin
+    ::: li --origin="50% 50%" > With rotation
+    ::: li --origin="67% 50%" > Staggered naturally
 ```
 
 **Advanced Combinations**

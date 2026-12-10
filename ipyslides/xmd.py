@@ -291,6 +291,7 @@ class cmnt_esc:
 
 PLUS_RE = re.compile(r'^\+\+(?:\s*$|\s)', re.MULTILINE) # This is used to split by ++ on its own line,
 DOTS_RE = re.compile(r'(?<!\S)\.\.(?!\S)') # Count only standalone ".." tokens (surrounded by whitespace or string boundaries)
+GTSC_RE = re.compile(r' >(?: |$)', re.MULTILINE) # ' > ' inline body, or ' >' at end of line
 VARS_RE = re.compile(r"%\{([^{]*?)\}", flags=re.DOTALL)
 
 FUNC_RE = re.compile(
@@ -596,9 +597,13 @@ class XMarkdown(Markdown):
 
             header = char_esc.escape(header)  # Escape characters in header before splitting
             if DOTS_RE.search(header): # if header has .. then it is a block with same line content
-                header, rest_line = DOTS_RE.split(header, maxsplit=1) # split at first .., rest is block body
+                header = header.replace('..', '> ' + warn(r"Use '>' instead of '..' for inline block content!").value, 1) # replace first occurrence of .. with > for fallback
+            
+            if GTSC_RE.search(header):
+                header, rest_line = GTSC_RE.split(header, maxsplit=1) # split at first ' > ', rest is block body
                 if not block_body.strip(): # if block body is empty but header has pipe, then it is inline block
-                    block_body = rest_line.strip() # treat rest of line as block body
+                    block_body = rest_line.strip() or "200B" # treat rest of line as block body even if empty
+                    
             header = char_esc.restore(header)  # Restore characters in header after splitting
 
             if block_body.strip(): # block comes first, only if not empty
@@ -624,20 +629,6 @@ class XMarkdown(Markdown):
         content = re.sub(r"(?<![\`\\])\[\#([\w\-]+)/\](?!\S)", r"[uid!\1/]" + self._handle_var(warn('Use `uid` function instead of `[#target/]` for jump links!')), content)
         content = re.sub(r'(?: )?[\^\_]\`([^\`]*?)\`',error('SyntaxError', r'Legacy syntax _\`...\`, ^\`...\` is deprecated. Use `sub/sup` functions instead.').value, content)
         content = re.sub(r"\+\+\[isolate\]", error("SyntaxError", "The '[isolate]' option after ++ is deprecated. Use 'columns.paused' directive followed by a '++' instead.").value, content)
-
-        # legacy nesting with 2+ slashes
-        if re.search(r"\`(?P<slashes>/{2,})(.*?)(?P=slashes)\`", content, flags=re.DOTALL | re.MULTILINE):
-            content = self._handle_var(error("SyntaxError",
-                "Nested `// //` syntax is deprecated. New format [func! ... /] automatically support nesting."
-            )) + "\n" + content
-
-        # legacy functions syntax
-        legacy_funcs = rf"(?<![\`\.])\b({('|'.join(_XMD_FUNCS))})(\[.*?\])?\`([^\`]*)\`"
-        if match := re.search(legacy_funcs, content, flags=re.DOTALL | re.MULTILINE):
-            content = self._handle_var(error("SyntaxError",
-                f'Legacy inline function syntax {match.group()} is deprecated. '
-                f'Use [{match.group(1)}! ... /] format for flexible automatic nesting, see slides.xmd.funcs for details.'
-            )) + "\n" + content
 
         # legacy citations
         content = re.sub(r"(?<![\`\.])\bcite\`(.*?)\`;?",
@@ -717,9 +708,14 @@ class XMarkdown(Markdown):
         "Emit one HTML element. Paragraph-only content loses its <p> wrappers before wrapping."
         opener = f"<{tag} class='{_class}' {_inline_style(css_props)} {attrs}"
         if tag in _VOID_TAGS:
-            if isinstance(data, str) and data.strip():
-                return error("ValueError", f"HTML self-closing tag {tag!r} cannot be used with block syntax. Use inline function syntax instead.").value
+            if isinstance(data, str) and data.strip() != "200B":
+                return error("ValueError", f"HTML self-closing tag {tag!r} should not have content after '>' in inline block syntax.").value
             return f"{opener} />" # won't reach here but a safegard return
+        
+        # clean up zero-width space placeholder for empty content after void/self-closing tags to allow empty blocks
+        if isinstance(data, str) and data.strip() == "200B":
+            data = "" 
+            
         if tag in _RAW_TAGS: # keep source text, same idea as pre/raw but under its own tag
             body = data.value if isinstance(data, XTML) else data
             return f"{opener}>\n{body}\n</{tag}>"

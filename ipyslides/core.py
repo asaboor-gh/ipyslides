@@ -437,7 +437,7 @@ class Slides(BaseSlides,metaclass=Singleton):
         with _build_slide(self, 0):
             self.stack([f"""
                 # IPySlides
-                ::: note.tip block-clear .. Replace this with creating a slide with number [color! 0 /]
+                ::: note.tip block-clear > Replace this with creating a slide with number [color! 0 /]
                 
                 ::: note.ask block-clear head="Looking for Slides Controls?"
                     - Right-click (or click the footer) to open the context menu for settings and contents.
