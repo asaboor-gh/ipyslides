@@ -1150,7 +1150,7 @@ class _XMDMeta(type):
 
         - You can override a registered function by pure html tag by appending ` _ ` to the tag. For example, ` svg_ ` will be html tag that overrides the ` svg ` function.
         - User can register their own functions using [code! xmd.register /] function, which will be listed here.
-        - If you need a literal `..` in content, escape it with backslash. Similarly, to avoid parsing a function call, escape the opener `!` and ending `/` or wrap it in backticks. No need to escape `[` and `]` as that can conflict with Math mode.
+        - If you need a literal `..` or `:`(in start), escape it with backslash. Similarly, to avoid parsing a function call, escape the opener `!` and ending `/` or wrap it in backticks. No need to escape `[` and `]` as that can conflict with Math mode.
         """])
 
         dtls = html("div", "\n".join([
