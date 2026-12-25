@@ -51,7 +51,7 @@ Triple dashes `---` separator is used to split text in slides inside markdown co
 
 Sections & TOC
 : [alert! [section\! content \/] /] to add a section that will appear in the table of contents.
-Use [code! [section\!! True \.. content \/] /] to mark the beginning of supplemental slides with True parameter in section command.
+Use [code! [section\! : True \.. content \/] /] to mark the beginning of supplemental slides with True parameter in section command.
 Slides in this section remain navigable, use supplemental numbering (`S.1`, `S.2`, ...), and do not advance the main progress bar.
 [alert! [toc\! Table of content header text\/] /] to add a table of contents. See `ipyslides.docs()` for creating a `TOC` accompanied by section summary.
 
@@ -76,7 +76,7 @@ Citations
 - At the end of synced markdown file (through `Slides.sync_with_file`), you can add citations under `--- citations ---` which will be parsed and added to slides. This syntax is exclusive to 
   synced file only. Under this block, you can add plain citations or load a file as shown in below example.
 
-[code!! "markdown" ..
+[code! : "markdown" ..
  --- citations ---
  key1: Saboor et. al., 2025
  key2: A citations can span multiple lines, but key should start on new line
@@ -118,6 +118,7 @@ The general block syntax is `::: type-or-classes [args] attributes`.
     | `::: table [col widths]` | Create a table with optional column widths, e.g. `::: table 1 2` for 33% and 66% width. Use `caption-side=top/bottom` to place caption on top/bottom.|
     | `::: note.mode` | Create a note block with specific mode, e.g. `note.tip`, `note.warn`, `note.info` (with `head="custom header"` to tweek header text) or use `head` function with `mode` parameter in general to use the header text anywhere. |
     | `::: display css_classes` | Create a block with specific CSS classes forcing display mode, it can break dom flow, but usefull to embed widget variables under blocks. |
+    | `::: frozen` | Create a frozen block to encapsulate content and prevent breaking indentation and parsing in markdown. Multiline content from f-strings output can be safely included. |
 
 ::: details
     ::: summary > Important Notes on `md-` and `code` blocks
@@ -226,13 +227,16 @@ Variables from Python code can be embedded directly into Markdown.
 - Formatting is done using `str.format` method, so f-string like literal expressions are not supported.
     
 --
-[frozen! {xmd.funcs} /]
 
-Inline functions can be nested, thanks to new function call pattern that must end with `\/]` to avoid ambiguity with nested calls.
+```frozen 
+{xmd.funcs}
+```
+
+Inline functions can be nested:
 
 ::: columns 1 3
     ```md-src
-    [color!! "skyblue" .. [alert! Alert /] &larr; inside colored text! /]
+    [color! : "skyblue" .. [alert! Alert /] &larr; inside colored text! /]
     ```
     --
     %{{md-src.inline}}
@@ -240,11 +244,11 @@ Inline functions can be nested, thanks to new function call pattern that must en
 --
 **General Syntax**{{.text-big}}
 
-- Avoid using f-strings for content that will be parsed as markdown as it can break indentation and formatting. Use `Slides.src` and `xmd.pack` or `f'[frozen\! {{var}} \/]'` instead for proper variables handling.
+- Avoid using f-strings for content that will be parsed as markdown as it can break indentation and formatting. Use `Slides.src` and `xmd.pack` or `f"""\n::: frozen\n  {{var}}\n"""` instead for proper variables handling.
 - Use [alert! [load\! markdown_file.md \..  start:optional, end:optional \/] /] to include a file in markdown format. Nested loading is not supported.
 - Use [alert! [fa\! icon_name \/] /] to add FontAwesome icons, e.g. [fa\! arrow-right \/] → [fa! arrow-right /], [fa\! check .. "green" \/] → [fa! check .. "green" /] etc.
 - Assign a unique id to slide using `[uid\! key \/]` and use `key` in `link` function to jump to that target. Use `Slides.link` for more details.
-- Use syntax `[link\!! "target_key", "Jump to slide" \/]` to jump between slides. See `Slides.link` for more details.
+- Use syntax `[link\! : "target_key", "Jump to slide" \/]` to jump between slides. See `Slides.link` for more details.
 - Cells in markdown table can be spanned to multiple rows/columns by attributes `| cell text \{{: rowspan="2" colspan="1"}}|` inside a cell, should be a space bewteen text and attributes.
 - Escape a backtick with backslash, i.e. [alert! \\` → \` /], other escape characters are [code! {" ".join(xmd.esc_chars)} .. "markdown" /]. In Python >=3.12, you need to make escape strings raw, including the use of $ \LaTeX $ and re module.
 - Use html entities for special characters, e.g. `&rarr;` →, `&larr;` ←, `&uarr;` ↑, `&darr;` ↓, `&harr;` ↔, `&udarr;` ⇅, `&lArr;` ⇐, `&rArr;` ⇒, `&uArr;` ⇑, `&dArr;` ⇓, `&hArr;` ⇔ etc.

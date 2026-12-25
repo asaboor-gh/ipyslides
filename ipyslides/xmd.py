@@ -83,11 +83,11 @@ def _internal_xmd_call(fname):
 
 def error(name, msg) -> XTML:
     "Add error without breaking execution."
-    return XTML(f"<pre class='Error'><b style='color:crimson;'>{name}</b><span>: {msg}</span></pre>")
+    return XTML(f"<pre class='Error'><b style='color:crimson !important;'>{name}</b><span>: {msg}</span></pre>")
 
 def warn(msg, name="UserWarning") -> XTML:
     "Show warning message in slides but not in fullscreen mode."
-    return XTML(f"<pre class='Error Warn jupyter-only'><b style='color:orange;'>{name}</b><span>: {msg}</span></pre>")
+    return XTML(f"<pre class='Error Warn jupyter-only'><b style='color:orange !important;'>{name}</b><span>: {msg}</span></pre>")
 
 @_internal_xmd_call('raw')
 def raw(text, css_class=None): # css_class is required here to make compatible with utils
@@ -217,7 +217,7 @@ del TagFixer
 
 class char_esc:
     r"""Utility class for escaping and restoring special characters using backslash in text."""
-    _chars = r"`@%#|/<>:;!.,+-" # Characters to escape
+    _chars = r"`@%#|/<>:;!.,+-[]{}()" # Characters to escape
 
     @classmethod
     def escape(cls, text):
@@ -244,19 +244,6 @@ def load(filepath : str, start:int|None=None, end=None):
     except Exception as e:
         return filepath, error('Exception', f'Could not load content from file {filepath!r}:\n{e}').value
 
-@_internal_xmd_call('frozen')
-def frozen(content):
-    r"""Freezes the content to avoid any further modifications or parsing.
-
-    Useful to encapsulate the f-string interpolation to avoid syntax errors
-    due to multiline output in f-strings, e.g. `f'[frozen\! { var_to_multiline } \/]'` will not break the inner blocks indentation.
-
-    ::: note.warn
-        This function is different from the Python-side `frozen` and is used specifically for freezing content within the extended Markdown context.
-    """
-    ...
-    # This should do nothing, just to register the frozen function for docs and not being overridden by other implementations.
-
 _extensions = Extensions() # Global instance of Extensions, don't delete class Extensions still
 
 # Internal cache to avoid re-compiling regex for every slide/fragment
@@ -266,7 +253,7 @@ class cmnt_esc:
     "Important to escape HTML comment to avoid parsing syntax inside it"
     _store = {} # stores escaped comments here from formatting.
     _COMMENT_RE = re.compile(r'<!--.*?-->', re.DOTALL | re.MULTILINE)
-    _TOKEN_RE = re.compile(r"<!-- ESC-[0-9]+-CMT -->") # 16 hex digits key
+    _TOKEN_RE = re.compile(r"<!-- ESC-[0-9]+-CMT -->") # counter key
 
     @classmethod
     def escape(cls, text):
@@ -295,17 +282,12 @@ GTSC_RE = re.compile(r' >(?: |$)', re.MULTILINE) # ' > ' inline body, or ' >' at
 VARS_RE = re.compile(r"%\{([^{]*?)\}", flags=re.DOTALL)
 
 FUNC_RE = re.compile(
-    r"(?<![\\\`])"            # not preceded by backslash or backtick
-    r"\[([a-zA-Z_]\w*)(!{1,2})(?![!])"         # [name! / [name!! but not more !, must not start with a digit
-    r"((?:(?!\[[a-zA-Z_]\w*!)[\s\S])*?)"  # body; stop before a nested macro opener
-    r"\s*/\]",            # closing /] must stay free so sub/sup before text can stay closer
+    r"(?>(?P<tick>(?<=`))?)"              # atomic: if started after a backtick, keep that state, backslash escape is automatically handled beforehand
+    r"\[(?P<fname>[a-zA-Z_]\w*)!(?P<mode> :|!|)"     # [name! / [name!!(legacy), must not start with a digit
+    r"(?P<body>(?:(?!\[[a-zA-Z_]\w*!)[\s\S])*?)"     # body; stop before a nested macro opener
+    r"\s*/\]"                             # closing /]
+    r"(?(tick)(?!`))",                    # if started after a backtick, reject only if closing backtick exists
     flags = re.DOTALL | re.MULTILINE
-)
-
-TOKEN_RE = re.compile(
-    r"(?P<atomic>\[[^\[\]\n]+/\])"  # Self-closing inline tags or old syntax like [#id/]
-    r"|(?P<open>\[\w+!)"          # Macro openers
-    r"|(?P<close>/\])"            # Macro closers
 )
 
 CITE_RE = re.compile(r'''
@@ -418,7 +400,6 @@ class XMarkdown(Markdown):
 
         # resolve loading files first, before any processing
         _, xmd = _load_files(xmd)
-        xmd = self._intercept_frozen(xmd) # intercept frozen content after loading files
 
         # Mask HTML comments before any splitting so their content (:::, ++, ```) is not treated as markers.
         # Python-Markdown passes <!--...--> through unchanged, so short placeholders survive convert().
@@ -475,27 +456,6 @@ class XMarkdown(Markdown):
             return content
         else:
             return display(*outputs)
-
-    def _intercept_frozen(self, source:str) -> str:
-        "Nothing should pass through, even variables and frozen nested call itself."
-        source = source.replace('[frozen!!', '[frozen!') # single arg raw function style even if user sets !!
-        while (start := source.find("[frozen!")) != -1:
-            depth = 0
-            for m in TOKEN_RE.finditer(source, start):
-                if m.lastgroup == "atomic":
-                    continue  # skip atomic self-closing tags
-                depth += 1 if m.lastgroup == "open" else -1
-                if depth == 0:
-                    # Extract pure payload between [frozen! and matching /]
-                    payload = source[start + len("[frozen!") : m.start()]
-                    # Replace the entire block in-place with the result of handling the variable
-                    source = source[:start] + self._handle_var(payload) + source[m.end():]
-                    break
-            else:
-                line_no = source[:start].count("\n") + 1
-                raise SyntaxError(f"Line {line_no}: Unclosed '[frozen!' block.")
-
-        return source
 
 
     def _parse_params(self, param_string):
@@ -615,7 +575,10 @@ class XMarkdown(Markdown):
     def _parse_nested(self, xmd, returns=True, tag=None):
         old_returns = self._returns
         self._nesting_depth += 1 # increase nesting depth
+        
         try:
+            if self._nesting_depth > 16:
+                return error('RecursionError', f"Too many nested blocks, maximum allowed depth is 16.").value
             out = self._parse(textwrap.dedent(xmd), returns=returns, tag=tag) # allows nesting via indent
         finally:
             self._returns = old_returns
@@ -627,10 +590,8 @@ class XMarkdown(Markdown):
         content = re.sub(r"(?<![\`\\])\<md-([\w]+)/\>", self._handle_var(error('SyntaxError', r'The `&lt;md-var/&gt;` syntax is deprecated. Use `%{md-var}` instead.')), content)
         content = re.sub(r"(?<![\`\\])\[md-([\w]+)/\](?!\S)", r"%{md-\1}" + self._handle_var(warn('Use variable syntax %{md-name} instead of [md-name/] for `md-name` blocks!')), content) # avoid `\ and end must
         content = re.sub(r"(?<![\`\\])\[\#([\w\-]+)/\](?!\S)", r"[uid!\1/]" + self._handle_var(warn('Use `uid` function instead of `[#target/]` for jump links!')), content)
-        content = re.sub(r'(?: )?[\^\_]\`([^\`]*?)\`',error('SyntaxError', r'Legacy syntax _\`...\`, ^\`...\` is deprecated. Use `sub/sup` functions instead.').value, content)
-        content = re.sub(r"\+\+\[isolate\]", error("SyntaxError", "The '[isolate]' option after ++ is deprecated. Use 'columns.paused' directive followed by a '++' instead.").value, content)
-
-        # legacy citations
+        
+        # restrict citation function usage to the new syntax, keep it there always
         content = re.sub(r"(?<![\`\.])\bcite\`(.*?)\`;?",
             lambda m: self._handle_var(error('SyntaxError',f'Use [@key], [@key2!, @key3] etc. {m.group()} syntax is deprecated.')),
             content, flags=re.DOTALL
@@ -660,9 +621,13 @@ class XMarkdown(Markdown):
             return self._parse_code(data, mode, widths, _class, css_props, attrs)
         elif typ == "steps":
             return self._parse_steps(data, _class, css_props)
-        elif header.strip().startswith(":::") or typ == "columns": # simple columns.inline
-            return self._parse_colon_block(header, data)
+        elif typ == "frozen":
+            return [XTML(data)] # frozen blocks are returned as-is without further processing
         else:
+            # Handle colon blocks and simple columns inline in else case before falling back to code highlighting
+            if header.strip().startswith(":::") or typ == "columns": # simple columns.inline
+                return self._parse_colon_block(header, data) 
+            
             out = XTML() # empty placeholder
             data = char_esc.restore(cmnt_esc.restore(data)) # restore comments before highlighting
             try:
@@ -1013,28 +978,28 @@ class XMarkdown(Markdown):
         return html_output
 
     def repl_py_func(self, match):
-        fname, bangs, body = match.groups()
-        ParamsFirst = bangs == '!!' # single ! means content first, !! means params first
-
-        # By default, content None and argvs is str, handle [tag! /] and [tag!! /] empty call autoamtically
-        content, argvs = None, body.rstrip() if isinstance(body, str) else "" # avoid losing indenttation, use rstrip
-
-        if argvs.strip() == '..':
-            content, argvs = "", "" # handles [tag! .. /]  and [tag!! .. /] -> tag("")
-        else:
-            nsep = len(DOTS_RE.findall(argvs))
-            if nsep > 1:
-                return self._handle_var(error('ValueError', f"Too many '..' separators in \n'{match.group(0)}'.\nOnly one is allowed. Escape .. with backslash if needed"))
-            elif nsep == 1:
-                content, argvs = DOTS_RE.split(argvs, maxsplit=1) # content .. params case
-                if ParamsFirst:
-                    argvs, content = content, argvs # swap for [tag!! params .. content /] case
-            elif argvs.strip():
-                content, argvs = (None, argvs) if ParamsFirst else (argvs, "") # if no .., its content unless params first (then no content passed)
-
-        # Process the function content and arguments, and call the corresponding function
+        # Must to keep check on internal calls
+        if not "anyTag" in _XMD_FUNCS:
+            return self._handle_var(error('Exception', f"ipyslides is partially initialized. Cannot parse {match.group(0)!r}"))
+        
+        fname, mode, body = match.group('fname'), match.group('mode'), match.group('body')
+        ParamsFirst = mode in ('!', ' :') # single ! means content first, !!(legacy) / ' :' means params first with space
+        
         if fname == "anyTag":
             return self._handle_var(error('Exception', f"anyTag function cannot be called directly, use valid html [tag! node content .. **node_attributes /] instead!"))
+
+        # By default, content None and argvs is str, handle [tag! /] empty call autoamtically
+        content, argvs = None, body.rstrip() if isinstance(body, str) else "" # avoid losing indenttation, use rstrip
+        nsep = len(DOTS_RE.findall(argvs))
+        
+        if nsep > 1:
+            return self._handle_var(error('ValueError', f"Too many '..' separators in \n'{match.group(0)}'.\nOnly one is allowed. Escape .. with backslash if needed"))
+        elif nsep == 1:
+            content, argvs = DOTS_RE.split(argvs, maxsplit=1) # content .. params case
+            if ParamsFirst:
+                argvs, content = content, argvs # swap for [tag! : params .. content /] case
+        elif argvs.strip():
+            content, argvs = (None, argvs) if ParamsFirst else (argvs, "") # if no .., its content unless params first (then no content passed)
 
         # resolve variables in content for certain functions as they take content out of flow
         if content is not None:
@@ -1043,10 +1008,6 @@ class XMarkdown(Markdown):
                 content = self._resolve_vars(content) # variables are not accesible outside
             elif fname == "code": # code needs corrected content
                 content = char_esc.restore(cmnt_esc.restore(content), True)
-
-        # Must to keep check on internal calls
-        if not "anyTag" in _XMD_FUNCS:
-            return self._handle_var(error('Exception', f"ipyslides is partially initialized. Cannot parse {match.group(0)!r}"))
 
         func, ctx = _XMD_FUNCS.get(fname, _XMD_FUNCS["anyTag"])
         if 'anyTag' in getattr(func, '__name__', ''): # __name__ is not available on all types of callables
@@ -1068,6 +1029,9 @@ class XMarkdown(Markdown):
             try:
                 res =  func(*args, **kwargs)
                 res = res.inline if fname == "code" else res # code function returns SourceCode object, not inline
+                # Errors will be shown above the content
+                if mode == '!': warn(f"Using '{fname}!! params' for params first mode will be deprecated, consider using '{fname}! : params' instead.","SyntaxWarning").display()
+                if fname == "frozen": error('NotImplemented', '"frozen" function is deprecated. Use "::: frozen" block instead!').display()    
             except Exception:
                 e, text = traceback.format_exc(limit=0).split(':',1) # only get last error for information
                 res = error('Exception', f"Could not parse '{match.group(0)}': \n{error(e,text)}\n"
@@ -1175,18 +1139,18 @@ class _XMDMeta(type):
         Call pattern for inline functions is shown in table below. `*args` and `**kwargs` are arguments given as Python literals.
         The content does not require quotes and must maintain its own indentation and line breaks.
 
-        | Mode          | Markdown Call                              | Python Call                        |
-        |:--------------|:-------------------------------------------|:-----------------------------------|
-        | Empty Call    | `[func\! \/] / [func\!! \/]`               | `func()`                           |
-        | Empty Content | `[func\! \.. \/] / [func\!\! \.. \/]`      | `func("")`                         |
-        | Content Only  | `[func\! Content \/]`                      | `func("Content")`                  |
-        | Content First | `[func\! Content .. *args, **kwargs \/]`   | `func("Content", *args, **kwargs)` |
-        | Params First  | `[func\!! *args, **kwargs \.. Content \/]` | `func("Content", *args, **kwargs)` |
-        | Params Only   | `[func\!! *args, **kwargs \/]`             | `func(*args, **kwargs)`            |
+        | Mode          | Markdown Call                            | Python Call                        |
+        |:--------------|:-----------------------------------------|:-----------------------------------|
+        | Empty Call    | `[func\! \/]`                            | `func()`                           |
+        | Content Only  | `[func\! Content \/]`                    | `func("Content")`                  |
+        | Content First | `[func\! Content .. *args, **kws \/]`    | `func("Content", *args, **kwargs)` |
+        | Empty Content | `[func\! : "" \/]`                       | `func("")`                         |
+        | Params First  | `[func\! : *args, **kws \.. Content \/]` | `func("Content", *args, **kwargs)` |
+        | Params Only   | `[func\! : *args, **kws \/]`             | `func(*args, **kwargs)`            |
 
         - You can override a registered function by pure html tag by appending ` _ ` to the tag. For example, ` svg_ ` will be html tag that overrides the ` svg ` function.
         - User can register their own functions using [code! xmd.register /] function, which will be listed here.
-        - If you need a literal `..` in content, escape it with backslash like `\\..`. Similarly, to avoid parsing a function call, escape the first `!` as `\\!` and ending `/` as `\\/`. No need to escape `[` and `]`.
+        - If you need a literal `..` in content, escape it with backslash. Similarly, to avoid parsing a function call, escape the opener `!` and ending `/` or wrap it in backticks. No need to escape `[` and `]` as that can conflict with Math mode.
         """])
 
         dtls = html("div", "\n".join([
@@ -1218,8 +1182,7 @@ class _XMDMeta(type):
 
     @classmethod
     def gather(cls, content:str, **vars): # export xmd in docs and demo to show this
-        warn("`xmd.gather` will be deprecated, use `xmd.pack` instead.").display()
-        return cls.pack(content, **vars)
+        raise DeprecationWarning("`xmd.gather` is deprecated, use `xmd.pack` instead.")
 
     @staticmethod
     def register(name: str, func: callable=None):
@@ -1254,10 +1217,10 @@ class _XMDMeta(type):
         ```
 
         ::: code language="markdown"
-            [plot!! [1,2,3], [4,5,6], caption="This is a plot from markdown!" /]
+            [plot! : [1,2,3], [4,5,6], caption="This is a plot from markdown!" /]
 
         ::: note
-           - If your registered function does not accept content as first argument, skip `..` in the call and start with `!!`, e.g., `[myfunc\!! arg1, arg2, kwarg1=False \/]`.
+           - If your registered function does not accept content as first argument, skip `..` in the call and start with `! :`, e.g., `[myfunc\! : arg1, arg2, kwarg1=False \/]`.
            - Content is converted to html string and outer `<p>` tags are stripped before passing to the function, so you can wrap it in tags of your choice.
         """
         # MUST BE ONLY GATEWAY FOR USER-DEFINED FUNCTIONS FOR SECURITY and SCOPE REASONS.
@@ -1408,7 +1371,7 @@ def _load_files(content):
     loader_func = XMarkdown().repl_py_func # needed instance method
     files, chunks, last_pos = [], [], 0
     for match in FUNC_RE.finditer(content):
-        macro_name, *_ = match.groups()
+        macro_name = match.group('fname')
         # only intercept load macros here
         if macro_name != "load":
             continue
@@ -1442,7 +1405,4 @@ def _load_files(content):
         chunks.append(content[last_pos:])
         content = "".join(chunks)
 
-    # This error must be hard (and at end to include loaded files) to avoid error content being passed to citations etc.
-    if re.search(r"^(\s*)include\`(.*?)\`", content, flags=re.DOTALL | re.MULTILINE):
-        raise SyntaxError("Legacy include`file` syntax is deprecated. Use [load! file /] instead.")
     return files, content

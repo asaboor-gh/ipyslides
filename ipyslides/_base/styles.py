@@ -283,7 +283,7 @@ theme_colors = {
         for k, v in ({
             'fg1':'black', 'fg2':'#454545', 'fg3':'#003366',
             'bg1':'white', 'bg2':'#f7f5f5', 'bg3':'#e8e8e8',
-            'accent':'#8988', # May be a neutral color is good for all themes for buttons
+            'accent':'#005090', # fallback accent when Jupyter theme vars are unavailable
             'pointer':'#d32f2f',
         }).items()
     },
@@ -295,9 +295,9 @@ theme_colors = {
         'bg1' : '#181a1b', 'bg2' : '#23272b', 'bg3' : '#2c313a',
         'accent' : '#90caf9', 'pointer' : '#ff5252',
     },
-    'Material Light': { 'fg1': '#212121', 'fg2': '#757575', 'fg3': '#264d73',
+    'Material Light': { 'fg1': '#212121', 'fg2': '#6f6f6f', 'fg3': '#264d73',
         'bg1': '#fafafa', 'bg2': '#f5f5fa', 'bg3': "#e9e9ef",
-        'accent': '#1976d2', 'pointer': '#d32f2f',
+        'accent': '#1565c0', 'pointer': '#d32f2f',
     },
     'Material Dark': {
         'fg1': '#e0e0e0','fg2': '#bdbdbd','fg3': "#d2ddfa",

@@ -128,7 +128,7 @@ class Slides(BaseSlides,metaclass=Singleton):
         - [code! SlideGroup /] can be used to apply batch operations on many slides at once, e.g. [code! Slides[[1,3,5]].vars.update(name='Alice') /].
         - Use indexing with given number to apply persistent effects such as CSS or acess via attributes such as 
           `Slides.s0`, `Slides.s1` etc. for existing slides, so `Slides.s10 == Slides[10,]` if slide with number 10 exists.
-        - Use `[section\!! "Backup slides", True \/]` to mark start of supplemental slides. Progress completes before this section and supplemental frames/slides are numbered as `S.1`, `S.2`, ... while remaining navigable.
+        - Use `[section\! : "Backup slides", True \/]` to mark start of supplemental slides. Progress completes before this section and supplemental frames/slides are numbered as `S.1`, `S.2`, ... while remaining navigable.
         - For functions that accept `width`/`height`, you can use `cqw`/`cqh` CSS units for relative size to current slide, e.g. `image(..., width='50cqw')` will span half the slide width.
     """
 
@@ -939,7 +939,7 @@ class Slides(BaseSlides,metaclass=Singleton):
             - Markdown `columns.paused` blocks can be displayed incrementally and `++` before these blocks acts as a separator to isolate previous content from incremental columns and rows.
             - See `slides.xmd.syntax` for extended markdown usage.
             - Variables such as \%{var} can be provided in `**vars` (or left during build) and later updated in notebook using `rebuild` method on slide handle or overall slides.
-            - Avoid using f-strings interpolation here, or encapsulate the variable content using `f'[frozen\! {var} \/]'` to prevent breaking indentation and formatting in the markdown content.
+            - Avoid using f-strings interpolation here, or encapsulate the variable content using `f'''::: frozen\n  {var}\n'''` to prevent breaking indentation and formatting in the markdown content.
         2. If used with a function input, the function is treated as the source for the slide.
             - The function must accept a single argument, which is the slide handle.
             - The function will not be executed immediately but will be deferred until the user clicks the Pending Slides button.
@@ -1034,10 +1034,10 @@ class Slides(BaseSlides,metaclass=Singleton):
         return tuple([self._slides_dict[s] for s in slide_numbers]) 
     
     def esc(*args, **kwargs): 
-        raise Exception(
-            "The encapsulation in f-strings using `esc` is deprecated.\n"
-            "Use f'[frozen! {var} /]' for freezing content and\n"
-            "`src` for slide-level variables encapsulation and\n"
+        raise DeprecationWarning(
+            "The encapsulation in f-strings using `esc` is deprecated. "
+            "Use \nf'''\n::: frozen\n   {var} or any content\n'''\nfor freezing content, "
+            "`src` for slide-level variables encapsulation and "
             "`xmd.pack` for providing scoped variables to markdown content in general."
         )
 

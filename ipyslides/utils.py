@@ -734,7 +734,7 @@ def html(tag, children = None,css_class = None, style=None, void_attrs=None,**no
 
     `children` expects:
 
-    - If None, returns node for self closing tags such as [code! html('image',alt='Image') /] → [code!! 'html' .. <img alt='Image'></img> /].
+    - If None, returns node for self closing tags such as [code! html('image',alt='Image') /] → [code! : 'html' .. <img alt='Image'></img> /].
     - str: A string to be added as node's text content.
     - list/tuple of [objects]: A list of objects that will be parsed and added as child nodes. Widgets are not supported.
     - dict if tag is 'style', this will only be exported to HTML if called under slide builder, use [code! slides.css /] otherwise. See [code! Slides.css_syntax /] to learn about requirements of styles in dict.
@@ -828,7 +828,7 @@ def anyTag(tag, content = "", css_class = None, void_attrs=None, node_attrs=None
     If `tag` is self closing tag and content is not empty. e.g. `[img\! src="test.png" \.. test content \/]` will throw error.
 
     ```markdown
-    [details!! summary = "Open Me" ..
+    [details! : summary = "Open Me" ..
         This is a test content with multiple lines
         It must maintain its own indentation and line breaks
     /]
@@ -868,12 +868,12 @@ def line(length=5, color='var(--fg1-color)',width=1,style='solid'):
 @_internal_xmd_call('sup')
 def sup(text, **css_props):
     "Returns superscript text with given css properties."
-    return XTML(f"<sup {_inline_style(css_props)}>{xmd(text, True,'')}</sup>")
+    return XTML(f"<sup {_inline_style(css_props)}>{xmd(str(text), True,'')}</sup>")
 
 @_internal_xmd_call('sub')
 def sub(text, **css_props):
     "Returns subscript text with given css properties."
-    return XTML(f"<sub {_inline_style(css_props)}>{xmd(text, True,'')}</sub>")
+    return XTML(f"<sub {_inline_style(css_props)}>{xmd(str(text), True,'')}</sub>")
 
 @_internal_xmd_call('tag')
 def tag(text, color='var(--head-color)', round=False, scale=0.7, pill=False):
