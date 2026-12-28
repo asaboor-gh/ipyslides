@@ -90,14 +90,14 @@ The general block syntax is `::: type-or-classes [args] attributes`.
 
 - You can use `/` to divide css properties from node attributes such as `::: note.info border="1px solid red" / id="mynote" dir="ltr"`. 
   Node attributes come after `/` and can include non-value attributes such as `open`, `disabled` etc. 'data-' prefixed attributes can appear anywhere.
-- You can create inline blocks by adding `>` in header (only takes effect if body is empty), such as `::: block-red > text` will create a block with red background and text inside.
+- You can create inline blocks by adding `>` in header (only takes effect if body is empty), such as `::: .block-red > text` will create a block with red background and text inside.
 - No content after `>` in header is considered as empty block and void html tags such as `img` are self-closed automatically. For general void tags such as svg elements, use proper html syntax instead.
 - Both `>` and `/` can be escaped in header by backslash to interpret them as literal characters instead of block body and attributes splitters respectively. 
 - You can optionally continue block header on next multiple adjacent lines with `:` at start of each line. This multiline header is not available in \`\`\` blocks.
 - Theme colors such as `fg1=red bg2=black` upto 3, can be assigned for each block to tweak look and feel of content.
-- Blocks can be escaped by having a space before `:::` at start of line, such as ` ::: block-red` will not be parsed as block.
+- Blocks can be escaped by having a space before `:::` at start of line, such as ` ::: .block-red` will not be parsed as block.
 - An HTML element name (`section`, `ul`, `h2`, `figure`, ...) is emitted as that element. Other names are CSS classes on a `div`. `pre`/`raw` stay unparsed; `note`, `columns`, `code`, and `table` keep their own handling.
-- You can use `::: block` nested inside \`\`\` block at same indentation level but otherwise must be correctly indented.
+- You can use `::: tag` nested inside \`\`\` block at same indentation level but otherwise must be correctly indented.
 - Bullet points are hard to stylize, so use `::: ul/ol` blocks to create lists with custom styles and in side have `::: li` blocks for each item.
   e.g. a per item marker can be added using `::: li list-style="'👉'" > item text` besides all other CSS styles, or a `data-marker` attribute directly.
 
@@ -105,20 +105,20 @@ The general block syntax is `::: type-or-classes [args] attributes`.
     This table, itself created with a `::: table` block, lists common block types and their usage.
     Each of these blocks can have additional CSS classes and properties, besides the limited set shown below.
     
-    | Block Syntax      | Description                                                                                                 |
-    |:----------------- |:----------------------------------------------------------------------------------------------------------- |
-    | `::: raw/pre`     | Raw text or preformatted text, no markdown parsing. Use `raw` or `pre` as first word in block. |
-    | `::: code [focused lines]`  | Code block with syntax highlighting, parameters are passed to highlight function. Use `code.inline` and `code.collapsed` for specific view. |
-    | `::: tag` | An HTML element name is that element (`section`, `ul`, `h2`, `center`, `custom-element`, ...). Any name starting with . is a CSS class on a `div`. |
-    | `::: columns [widths]` | Create columns with relative widths, e.g. `columns 4 6` for 40% and 60% width. This is display mode (no incremental frames). The columns separator is `--`. |
+    | Block Syntax                  | Description                                                                                                 |
+    |:----------------------------- |:----------------------------------------------------------------------------------------------------------- |
+    | `::: raw/pre`                 | Raw text or preformatted text, no markdown parsing. Use `raw` or `pre` as first word in block.              |
+    | `::: code [focused lines]`    | Code block with syntax highlighting, parameters are passed to highlight function. Use `code.inline` and `code.collapsed` for specific view. |
+    | `::: tag classes css_props / attrs` | An HTML element name is that element (`section`, `ul`, `h2`, `center`, `custom-element`, ...). Any name starting with . is a CSS class on a `div`. |
+    | `::: columns [widths]`        | Create columns with relative widths, e.g. `columns 4 6` for 40% and 60% width. This is display mode (no incremental frames). The columns separator is `--`. |
     | `::: columns.paused [widths]` | Create columns with paused incremental reveal. Use `++` inside columns to split row steps; use `++` before the block to isolate previous content from the first reveal step. The columns separator is `--`. |
     | `::: columns.inline [widths]` | Create inline columns with relative widths, e.g. `columns.inline 4 6` for 40% and 60% width. This block does not support incremental reveal and `--` separator is optional (but superceded if used) because distinct text blocks are automatically considered columns. |
-    | `::: steps [parameters]` | Create a steps block for inplace incremental reveal of content like animation frames. Use `--` to separate steps within the block. See ` Slides.steps` for more details. |
+    | `::: steps [parameters]`      | Create a steps block for inplace incremental reveal of content like animation frames. Use `--` to separate steps within the block. See ` Slides.steps` for more details. |
     | `::: md-[before,after,var_name] [focused lines]` | Parse markdown in the block, with showing source code at before or after or assign a variable name and use as `\%{{md-var_name}}`. Use `md-[name].inline` and `md-[name].collapsed` for specific view. |
-    | `::: table [col widths]` | Create a table with optional column widths, e.g. `::: table 1 2` for 33% and 66% width. Use `caption-side=top/bottom` to place caption on top/bottom.|
-    | `::: note.mode` | Create a note block with specific mode, e.g. `note.tip`, `note.warn`, `note.info` (with `head="custom header"` to tweek header text) or use `head` function with `mode` parameter in general to use the header text anywhere. |
-    | `::: display css_classes` | Create a block with specific CSS classes forcing display mode, it can break dom flow, but usefull to embed widget variables under blocks. |
-    | `::: frozen` | Create a frozen block to encapsulate content and prevent breaking indentation and parsing in markdown. Multiline content from f-strings output can be safely included. |
+    | `::: table [col widths]`      | Create a table with optional column widths, e.g. `::: table 1 2` for 33% and 66% width. Use `caption-side=top/bottom` to place caption on top/bottom.|
+    | `::: note.mode`               | Create a note block with specific mode, e.g. `note.tip`, `note.warn`, `note.info` (with `head="custom header"` to tweek header text) or use `head` function with `mode` parameter in general to use the header text anywhere. |
+    | `::: display css_classes`     | Create a block with specific CSS classes forcing display mode, it can break dom flow, but usefull to embed widget variables under blocks. |
+    | `::: frozen`                  | Create a frozen block to encapsulate content and prevent breaking indentation and parsing in markdown. Multiline content from f-strings output can be safely included. |
 
 ::: details
     ::: summary > Important Notes on `md-` and `code` blocks
@@ -144,17 +144,17 @@ Use `++` before `::: columns.paused` to separate previous content from first col
 ```md-before
 ::: columns.inline 6 1 4 block-blue 
 : border="1px dashed red"
-    ::: block-red
+    ::: .block-red
         - `::: columns.paused` maps to `write(..., paused=True)` and reveals content incrementally when `++` is used inside the block.
         - `::: columns` maps to `write(..., paused=False)` and is static display mode.
         - children inside `columns.inline` pick relative width from parent's `columns.inline` block.
-          Children should be visually blocks themselves like headings, paragraphs, lists etc or wrapped in `::: block` to make them obvious 
+          Children should be visually blocks themselves like headings, paragraphs, lists etc or wrapped in `::: tag` to make them obvious 
           blocks like this one or use `--` separator to create explicit columns.
         - CSS classes and attributes can be used to style columns besides relative widths.
         - Single line content with '|' inline separator is supported for short content, even single line in columns body, e.g.
         ::: columns.inline 1 1 1 > Column A | Column B | Column C
     
-    ::: block-blue border="1px solid red" > [alert! inline [color! block text /] /]
+    ::: .block-blue border="1px solid red" > [alert! inline [color! block text /] /]
     
     ::: ul block-yellow border="2px solid orange" list-style=disc
         ::: li list-style="'👉'" 
@@ -269,7 +269,7 @@ Inline functions can be nested:
 
 **Extending Syntax**{{.text-big}}
 
-::: block-red 
+::: .block-red 
     - You can use `Slides.xmd.extensions` to extend additional syntax using Markdown extensions such as 
         [markdown extensions](https://python-markdown.github.io/extensions/) and 
         [PyMdown-Extensions](https://facelessuser.github.io/pymdown-extensions/).
@@ -338,25 +338,25 @@ Variable | Default | Description
 
 **Basic Animations**
 ```md-after
-::: block anim-slide-up
+::: .block anim-slide-up
     Slides up from bottom
 
-::: block anim-iris
+::: .block anim-iris
     Opens like camera iris from center
 
-::: block anim-wipe-left
+::: .block anim-wipe-left
     Wipes in from right edge
 ```
 
 **Composable Animations** (Stack Multiple!)
 ```md-after
-::: block anim-slide-left anim-rotate anim-zoom
+::: .block anim-slide-left anim-rotate anim-zoom
     Slides, rotates, and zooms at once!
 
-::: block anim-blur anim-brighten anim-slide-up
+::: .block anim-blur anim-brighten anim-slide-up
     Fades in with blur from dark
 
-::: block anim-iris anim-zoom --origin="0% 0%"
+::: .block anim-iris anim-zoom --origin="0% 0%"
     Iris opens from top-left corner while zooming!
 ```
 
@@ -364,20 +364,20 @@ Variable | Default | Description
 
 **Custom Variables**
 ```md-after
-::: block anim-slide-up anim-zoom --distance=200px --scale=0.2 --time=1s
+::: .block anim-slide-up anim-zoom --distance=200px --scale=0.2 --time=1s
     Custom distance, scale, and timing!
 
-::: block anim-iris --origin="100% 100%"
+::: .block anim-iris --origin="100% 100%"
     Iris opens from bottom-right corner
 
-::: block anim-rotate --origin="left center" --angle=360deg
+::: .block anim-rotate --origin="left center" --angle=360deg
     Rotates 360° around left edge
 ```
 
 **Custom Keyframes**
 ```md-after
 Define `@keyframes` in Slides.css(...) or in a notebook cell.
-::: block anim-kf --kf-name=pulsePop --kf-time=900ms --kf-ease=ease-out
+::: .block anim-kf --kf-name=pulsePop --kf-time=900ms --kf-ease=ease-out
     Plays user-defined `@keyframes` `pulsePop` with nav/parts animation lifecycle.
 ```
 
@@ -404,19 +404,19 @@ Define `@keyframes` in Slides.css(...) or in a notebook cell.
 **Advanced Combinations**
 ```md-after.collapsed
 ::: columns.inline anim-group
-    ::: block anim-slide-left border="1px solid red" padding="10px"
+    ::: .block anim-slide-left border="1px solid red" padding="10px"
         Slide in from left
-    ::: block anim-zoom border="1px solid green" padding="10px"
+    ::: .block anim-zoom border="1px solid green" padding="10px"
         Zoom in
-    ::: block anim-rotate --angle=60deg border="1px solid blue" padding="10px"
+    ::: .block anim-rotate --angle=60deg border="1px solid blue" padding="10px"
         Rotate 60°
-    ::: block anim-slide-up anim-zoom border="1px solid orange" padding="10px"
+    ::: .block anim-slide-up anim-zoom border="1px solid orange" padding="10px"
         Slide up + Zoom
 
-::: block-red anim-elastic anim-blur --blur=20px
+::: .block-red anim-elastic anim-blur --blur=20px
     Elastic bounce with heavy blur!
 
-::: block anim-flip-x anim-zoom --origin="center bottom"
+::: .block anim-flip-x anim-zoom --origin="center bottom"
     Flips up from bottom while zooming!
 ```
 

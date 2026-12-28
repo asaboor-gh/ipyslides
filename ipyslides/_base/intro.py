@@ -139,52 +139,24 @@ into Clips GUI in side panel. On Linux, you need [alert! xclip /] or [alert! wl-
       Notes appear at top to grab immediate attetion of the speaker.
     - Use `Merge Parts` option in settings panel to show all parts of a page/slide as one page/slide.
 """
-more_instructions = f"""<h2 class="vcenter">{get_logo()} IPySlides</h2>
-::: note.info head="Jupyter Tips"
+
+instructions = f"""<h2 class="vcenter">{get_logo()} IPySlides</h2>
+::: note.tip head="Jupyter Tips"
     - Right click (or click on top-left button/footer) to open context menu for accessing settings, table of contents etc.  
     - In JupyterLab, right click on the cell containing slides (outside slides) and select `Create New View for Output` for optimized display.
     - To jump to source cell and back to slides by clicking buttons, set `Windowing mode` in Notebook settings to `defer` or `none`.
 
-**Key Bindings**{{.success}} {_Icon("pencil", color="var(--accent-color)", rotation=45)}
-
-{key_combs}
-
-#### PDF Printing
-{how_to_print}
-
-{how_to_slide}
+::: note.example head="Block Syntax (Quick)"
+    - `note.*`, `columns.*`, `code`, `table`, `steps`, `display`, `frozen`, `md-*` → special directives.
+    - `::: .class` → style block as a classed `div` (short for `div .class`).
+    - `section`, `ul`, `h2`, `my-tag` → emitted as HTML/custom tag nodes. See `xmd.syntax` for details.
+    
+::: note.info head="Inline Functions"
+    `[func! body /]` where body is `Unqouted Text .. params` / `: params .. Unqouted Text`. See `xmd.funcs` for more details.
 
 ::: note.warn head="Caution!"
     Restart Kernel if you make mistake in slide numbers to avoid hidden state problem.
+
+{how_to_slide}
 """
 
-instructions = f"""{more_instructions}
-#### Custom Theme
-You can override styles of any selected theme using `slides.css(..., bg1, bg2,...)`.
-          
-For matching plots style with theme, run following code in a cell above slides.
-
-**Matplotlib**{{.success}}
-```python
-import matplotlib.pyplot as plt
-plt.style.use('ggplot')
-#plt.style.available() #gives styles list
-plt.rcParams['svg.fonttype'] = 'none' # or 'path' Enforces same fonts in plots as in presentation slides or use
-```
-
-**Plotly**{{.success}}
-```python
-import plotly.io as pio
-pio.templates.default = "plotly_white"
-#pio.templates #gives list of styles
-```
-Wrap your plotly figures in `plotly.graph_objects.FigureWidget` for quick rendering.
-{{.note}}
-
-**Altair**{{.success}}
-```python
-import altair as alt
-alt.themes.enable('dark')
-#alt.themes #gives available themes
-```
-"""

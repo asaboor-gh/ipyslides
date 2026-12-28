@@ -100,7 +100,7 @@ def layout_css(accent_color, aspect):
                     "bottom": "4px", # right is set by JS
                     "height": "max-content",
                     "max-height": "min(400px, 65%)",
-                    "width":"min(400px, 65%)",
+                    "width":"min(600px, 65%)",
                     "display": "grid", # grid can contain a child div even wihout defined height
                     "grid-template-rows": "1fr", # to make child div take full height
                     "z-index":"10",  # above slide content

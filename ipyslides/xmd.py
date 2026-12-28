@@ -1180,10 +1180,6 @@ class _XMDMeta(type):
         """
         return XmdPack(content, vars=vars, _rel_depth=1) # +1 for this function call
 
-    @classmethod
-    def gather(cls, content:str, **vars): # export xmd in docs and demo to show this
-        raise DeprecationWarning("`xmd.gather` is deprecated, use `xmd.pack` instead.")
-
     @staticmethod
     def register(name: str, func: callable=None):
         r"""Register a user-defined inline function for extended markdown.
