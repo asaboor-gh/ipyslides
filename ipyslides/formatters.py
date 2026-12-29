@@ -762,9 +762,13 @@ _EXPORT_HANDLERS = {
 }
 
 @lru_cache(maxsize=64)
-def _exportable_func(obj):
-    for c in type(obj).__mro__: # Ensure we are working with the class type, not an instance
+def _func_for_type(obj_cls): # only types are safe to be hashable, instances are not reliably hashable
+    for c in obj_cls.__mro__:
         root_mod = (getattr(c, "__module__", "") or "").partition(".")[0]
         if handler := _EXPORT_HANDLERS.get(f"{root_mod}:{c.__name__}"):
             return handler
     return None
+
+def _exportable_func(obj):
+    "Resolve export handler for an object by looking up its class hierarchy."
+    return _func_for_type(type(obj))
